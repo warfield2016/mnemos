@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Hex } from "viem";
 import { WalletPanel } from "@/components/WalletPanel";
@@ -33,6 +33,16 @@ const TIME_RANGES = [
 ];
 
 export default function MemoriesPage() {
+  // useSearchParams needs a Suspense boundary in Next.js 16 to keep the rest
+  // of the route able to render statically.
+  return (
+    <Suspense fallback={null}>
+      <MemoriesInner />
+    </Suspense>
+  );
+}
+
+function MemoriesInner() {
   const { wallet } = useWallet();
   const { push } = useToast();
   const searchParams = useSearchParams();
@@ -55,43 +65,57 @@ export default function MemoriesPage() {
     }
   }, [conversationParam]);
 
-  const load = useCallback(async () => {
-    if (!wallet) return;
-    setLoading(true);
-    try {
-      const [m, c] = await Promise.all([
-        listMemories(wallet.address, {
-          topic: filters.topic || undefined,
-          agent: filters.agent || undefined,
-          minImportance:
-            filters.minImportance > 0 ? filters.minImportance : undefined,
-          sinceMs:
-            filters.sinceMs !== null
-              ? Date.now() - filters.sinceMs
-              : undefined,
-          conversationKey: filters.conversation ?? undefined,
-          limit: 100,
-        }),
-        listConversations(wallet.address, { limit: 200 }),
-      ]);
-      setMemories(m);
-      setConversations(c);
-    } catch (err) {
-      console.error(err);
-      push({
-        kind: "error",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to load memories from Arkiv.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [wallet, filters, push]);
+  const load = useCallback(
+    async (signal: { cancelled: boolean }) => {
+      if (!wallet) return;
+      setLoading(true);
+      try {
+        const [m, c] = await Promise.all([
+          listMemories(wallet.address, {
+            topic: filters.topic || undefined,
+            agent: filters.agent || undefined,
+            minImportance:
+              filters.minImportance > 0 ? filters.minImportance : undefined,
+            sinceMs:
+              filters.sinceMs !== null
+                ? Date.now() - filters.sinceMs
+                : undefined,
+            conversationKey: filters.conversation ?? undefined,
+            limit: 100,
+          }),
+          listConversations(wallet.address, { limit: 200 }),
+        ]);
+        if (signal.cancelled) return;
+        setMemories(m);
+        setConversations(c);
+      } catch (err) {
+        if (signal.cancelled) return;
+        console.error(err);
+        push({
+          kind: "error",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Failed to load memories from Arkiv.",
+        });
+      } finally {
+        if (!signal.cancelled) setLoading(false);
+      }
+    },
+    [wallet, filters, push],
+  );
 
   useEffect(() => {
-    load();
+    const signal = { cancelled: false };
+    load(signal);
+    return () => {
+      signal.cancelled = true;
+    };
+  }, [load]);
+
+  const reload = useCallback(() => {
+    const signal = { cancelled: false };
+    load(signal);
   }, [load]);
 
   const activeConversation = useMemo(
@@ -167,7 +191,7 @@ export default function MemoriesPage() {
             <MemoryComposer
               conversations={conversations}
               preselectedConversation={filters.conversation}
-              onCreated={load}
+              onCreated={reload}
             />
 
             <FilterBar filters={filters} setFilters={setFilters} />
@@ -221,7 +245,7 @@ function FilterBar({
           }
           className="w-full rounded-md border border-zinc-800 bg-black px-2 py-1.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
         >
-          <option value="">— Any topic —</option>
+          <option value="">Any topic</option>
           {TOPIC_SUGGESTIONS.map((t) => (
             <option key={t} value={t}>
               {t}
@@ -237,7 +261,7 @@ function FilterBar({
           }
           className="w-full rounded-md border border-zinc-800 bg-black px-2 py-1.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
         >
-          <option value="">— Any agent —</option>
+          <option value="">Any agent</option>
           {KNOWN_AGENTS.map((a) => (
             <option key={a} value={a}>
               {a}

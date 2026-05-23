@@ -1,18 +1,7 @@
-/**
- * High-level CRUD for Mnemos entities. This file is the only place that
- * touches the Arkiv SDK's createEntity / buildQuery / deleteEntity — the
- * rest of the app deals in plain Memory and Conversation objects.
- *
- * Two invariants we enforce here:
- *
- * 1. Every entity created carries the PROJECT_ATTRIBUTE plus a `kind`
- *    discriminator. Queries always filter on both — without `kind`, a query
- *    for "my memories" would return conversations too.
- *
- * 2. Numeric attributes (importance, createdAt, messageCount) get a `number`
- *    value so Arkiv indexes them as range-queryable. Everything else is
- *    string. This is a one-way decision per entity — see lib/types.ts.
- */
+// Mnemos CRUD. Only file that imports createEntity / buildQuery / deleteEntity.
+// Every entity gets PROJECT_ATTRIBUTE + a `kind`; queries filter on both.
+// importance, createdAt, messageCount are numbers so Arkiv range-indexes them.
+// Everything else is a string and stays a string once written.
 
 import {
   jsonToPayload,

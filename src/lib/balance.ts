@@ -1,8 +1,4 @@
-/**
- * Lightweight wrapper around publicClient.getBalance — exposed separately so
- * the wallet panel can show a live GLM balance without importing the whole
- * entity layer.
- */
+// getBalance wrapper, kept separate so the wallet panel doesn't pull entities.ts.
 
 import { formatEther, type Hex } from "viem";
 import { getPublicClient } from "./arkiv";

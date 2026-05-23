@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useWallet, useToast } from "@/app/providers";
 import { exportWalletAsJson } from "@/lib/wallet";
 import {
@@ -10,6 +10,9 @@ import {
 } from "@/lib/arkiv";
 import { truncateHex, formatGlm } from "@/lib/format";
 
+const REVEAL_TIMEOUT_MS = 30_000;
+const CLIPBOARD_CLEAR_MS = 15_000;
+
 export function WalletPanel() {
   const { wallet, balance, generate, importPrivateKey, signOut } = useWallet();
   const { push } = useToast();
@@ -17,17 +20,24 @@ export function WalletPanel() {
   const [showImport, setShowImport] = useState(false);
   const [showKey, setShowKey] = useState(false);
 
+  // Auto-hide the revealed key after a short window so an idle screen
+  // doesn't keep it on display.
+  useEffect(() => {
+    if (!showKey) return;
+    const t = setTimeout(() => setShowKey(false), REVEAL_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [showKey]);
+
   if (!wallet) {
     return (
       <div className="rounded-xl border border-zinc-800 bg-gradient-to-b from-zinc-950 to-black p-6">
         <h2 className="text-lg font-semibold text-zinc-100">
-          Your data starts with your keys
+          Generate a wallet to begin
         </h2>
         <p className="mt-2 max-w-xl text-sm text-zinc-400">
-          Generate an in-browser wallet to start writing memories to Arkiv.
-          Your private key stays on this device — we never see it, no server
-          stores it. You can export it anytime to use Mnemos data from any
-          other client.
+          A keypair is generated in your browser. The private key stays here;
+          there is no server. You can export it any time and read your
+          memories from another client.
         </p>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
           <button
@@ -35,7 +45,8 @@ export function WalletPanel() {
               generate();
               push({
                 kind: "success",
-                message: "Wallet generated. Top it up from the Braga faucet to start writing memories.",
+                message:
+                  "Wallet generated. Top it up from the Braga faucet to start writing memories.",
                 link: { label: "Open faucet", href: FAUCET_URL },
               });
             }}
@@ -60,11 +71,11 @@ export function WalletPanel() {
                 setImportValue("");
                 setShowImport(false);
                 push({ kind: "success", message: "Wallet imported." });
-              } catch (err) {
+              } catch {
+                // Static message: never echo user input back into the toast.
                 push({
                   kind: "error",
-                  message:
-                    err instanceof Error ? err.message : "Failed to import key",
+                  message: "Invalid private key format.",
                 });
               }
             }}
@@ -86,6 +97,25 @@ export function WalletPanel() {
         ) : null}
       </div>
     );
+  }
+
+  async function copyKey() {
+    if (!wallet) return;
+    try {
+      await navigator.clipboard.writeText(wallet.privateKey);
+      push({
+        kind: "info",
+        message: `Key copied. Clipboard will clear in ${
+          CLIPBOARD_CLEAR_MS / 1000
+        }s.`,
+      });
+      setTimeout(() => {
+        // Best-effort wipe. Browsers may block this if focus has moved away.
+        navigator.clipboard.writeText("").catch(() => {});
+      }, CLIPBOARD_CLEAR_MS);
+    } catch {
+      push({ kind: "error", message: "Clipboard write was blocked." });
+    }
   }
 
   return (
@@ -141,7 +171,10 @@ export function WalletPanel() {
               a.download = `mnemos-wallet-${truncateHex(wallet.address, 4, 4)}.json`;
               a.click();
               URL.revokeObjectURL(url);
-              push({ kind: "info", message: "Wallet exported. Store the file offline." });
+              push({
+                kind: "info",
+                message: "Wallet exported. Store the file offline.",
+              });
             }}
             className="rounded-md border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-900"
           >
@@ -173,10 +206,24 @@ export function WalletPanel() {
 
       {showKey ? (
         <div className="mt-4 rounded-md border border-amber-900/60 bg-amber-950/40 p-3">
-          <p className="text-[11px] uppercase tracking-wide text-amber-300">
-            Private key — anyone with this controls every memory you own.
-          </p>
-          <p className="mt-1 break-all font-mono text-xs text-amber-200">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[11px] uppercase tracking-wide text-amber-300">
+              Private key. Anyone with this controls every memory you own.
+              Auto-hides in {REVEAL_TIMEOUT_MS / 1000}s.
+            </p>
+            <button
+              onClick={copyKey}
+              className="shrink-0 rounded border border-amber-700/70 px-2 py-0.5 text-[11px] text-amber-200 hover:bg-amber-900/40"
+            >
+              Copy
+            </button>
+          </div>
+          <p
+            className="mt-1 break-all font-mono text-xs text-amber-200 select-none"
+            // Prevent accidental drag-select that puts the key in the
+            // selection buffer.
+            onMouseDown={(e) => e.preventDefault()}
+          >
             {wallet.privateKey}
           </p>
         </div>

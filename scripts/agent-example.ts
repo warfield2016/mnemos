@@ -1,14 +1,9 @@
-/**
- * Standalone example: how an external AI agent recalls a user's Mnemos
- * memories and would inject them into a prompt.
- *
- * Usage:
- *   USER_ADDRESS=0xYOUR_ADDRESS bun run scripts/agent-example.ts
- *
- * No private key needed — recall is anonymous. Anyone with the user's
- * public address can read their Mnemos data (and that's the point: an
- * agent the user trusts gets the same data as the user's own UI).
- */
+// How an external AI agent recalls Mnemos memories and threads them into
+// a prompt. No private key needed; recall is anonymous. Any agent with the
+// user's address can read what the UI reads.
+//
+// Usage:
+//   USER_ADDRESS=0x... bun run scripts/agent-example.ts
 
 import { createPublicClient, http } from "@arkiv-network/sdk";
 import { braga } from "@arkiv-network/sdk/chains";

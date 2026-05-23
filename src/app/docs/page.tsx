@@ -99,11 +99,10 @@ export default function DocsPage() {
         How agents integrate with Mnemos
       </h1>
       <p className="mt-4 text-base leading-relaxed text-zinc-400">
-        Mnemos isn&apos;t a service. It&apos;s a <strong>schema</strong> over
-        Arkiv. Any AI agent — Claude, GPT, a local Llama, your custom one — can
-        read and write to a user&apos;s memory store by following the same
-        attribute convention. The user controls their data because they
-        control the key.
+        Mnemos is a <strong>schema</strong> over Arkiv, not a service. Any
+        agent that follows the attribute convention can read and write a
+        user&apos;s memory store. The user holds the key, so the user
+        controls the data.
       </p>
 
       <Section title="1. The schema" anchor="schema">
@@ -122,70 +121,63 @@ export default function DocsPage() {
   expiresIn: <seconds>,
 }`}</Code>
         <p>
-          A <code>memory</code> always references its parent{" "}
-          <code>conversation</code> by storing the conversation&apos;s entity
-          key under the <code>conversation</code> attribute. That shared key is
-          how Arkiv relationships work — no JOINs, just attribute equality.
+          A <code>memory</code> stores its parent conversation&apos;s entity
+          key under the <code>conversation</code> attribute. Arkiv has no
+          JOINs; shared attributes are the only relationship mechanism.
         </p>
       </Section>
 
       <Section title="2. Reading memories" anchor="read">
         <p>
-          Reads are anonymous — no key needed. Filter on{" "}
+          Reads are anonymous. Filter on{" "}
           <code>{PROJECT_ATTRIBUTE} = {PROJECT_ATTRIBUTE_VALUE}</code> and the
-          user&apos;s address to scope queries to their data inside our app.
+          user&apos;s address to scope a query to their data.
         </p>
         <Code>{READ_SAMPLE}</Code>
       </Section>
 
       <Section title="3. Writing a memory" anchor="write">
         <p>
-          Writes are signed by the user&apos;s wallet. In Mnemos&apos;s default
-          UI, the key is generated in the browser and held in{" "}
-          <code>localStorage</code>. In an agent integration, the agent might
-          hold a session key the user delegates to (out of scope for v1).
+          Writes are signed by the user&apos;s wallet. The default UI
+          generates the key in the browser and holds it in{" "}
+          <code>localStorage</code>. An agent integration would hold a
+          delegated session key (not in v1).
         </p>
         <Code>{WRITE_SAMPLE}</Code>
         <p>
           Numeric attributes (<code>importance</code>, <code>createdAt</code>,{" "}
-          <code>messageCount</code>) get range queries. String attributes get
-          equality only — this matters when you design new attribute keys.
+          <code>messageCount</code>) get range queries; strings get equality
+          only. Pick the type up front.
         </p>
       </Section>
 
       <Section title="4. Recall before generating" anchor="recall">
         <p>
-          The intended agent loop: recall relevant memories before sampling,
-          weave them into the prompt, write new ones after. Importance + topic
-          + recency give you a cheap, deterministic retrieval — no embeddings
-          required for v1.
+          Agent loop: recall before sampling, splice the results into the
+          prompt, write new memories after. Importance + topic + recency is
+          enough retrieval for v1; no embeddings.
         </p>
         <Code>{RECALL_SAMPLE}</Code>
       </Section>
 
-      <Section title="5. Why this matters" anchor="why">
+      <Section title="5. What you get" anchor="why">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Portability.</strong> Your memories aren&apos;t in one
-            vendor&apos;s database. Any client that knows the Mnemos schema
-            can read them.
+            Memories are not in a vendor database. Anything that knows the
+            schema can read them.
           </li>
           <li>
-            <strong>Attribution.</strong>{" "}
-            <code className="font-mono">$creator</code> is immutable. You can
-            prove which agent wrote which memory, forever.
+            <code className="font-mono">$creator</code> is immutable, so you
+            can always prove which agent wrote a memory.
           </li>
           <li>
-            <strong>Ownership transfer.</strong>{" "}
             <code className="font-mono">$owner</code> is mutable. A memory can
-            be handed to another wallet or burned — the user&apos;s decision,
-            not the platform&apos;s.
+            be transferred to another wallet or burned.
           </li>
           <li>
-            <strong>Expiry as policy.</strong> Set{" "}
-            <code className="font-mono">expiresIn</code> short for sensitive
-            context, long for stable preferences. Arkiv garbage-collects
-            automatically.
+            Use a short <code className="font-mono">expiresIn</code> for
+            sensitive context, longer for stable preferences. Arkiv
+            garbage-collects when the time is up.
           </li>
         </ul>
       </Section>

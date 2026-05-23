@@ -1,12 +1,11 @@
-/**
- * Seed sample memories so the UI looks populated for judges.
- *
- * Usage:
- *   PRIVATE_KEY=0xYOUR_FUNDED_KEY bun run scripts/seed.ts
- *
- * Writes ~10 memories spread across 3 conversations and 4 topics. Each
- * memory carries the Mnemos PROJECT_ATTRIBUTE so it shows up in the app.
- */
+// Seed sample memories so the UI isn't empty on first load.
+//
+// Recommended (keeps the key out of shell history):
+//   echo 'PRIVATE_KEY=0x...' > .env.local
+//   bun run --env-file=.env.local scripts/seed.ts
+//
+// Writes ~10 memories across 3 conversations and 4 topics, all tagged with
+// the project attribute.
 
 import {
   createWalletClient,

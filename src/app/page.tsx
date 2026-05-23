@@ -49,14 +49,14 @@ export default function HomePage() {
             arkiv · ai theme
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
-            Agent memory you
-            <br className="hidden sm:block" /> actually own.
+            Agent memory
+            <br className="hidden sm:block" /> the user owns.
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-zinc-400">
-            Mnemos is a wallet-owned memory layer for AI agents. Your memories
-            live on Arkiv as queryable entities — readable by any client,
-            mutable only by you. Sign out of one app, sign into another, and
-            your context follows you. Not the platform&apos;s.
+            A wallet-owned memory store for AI agents. Memories live on Arkiv
+            as queryable entities. Any compatible client can read them; only
+            the owner can change them. Sign into a different app and the
+            context comes with you.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
@@ -91,17 +91,17 @@ export default function HomePage() {
         <FeatureCard
           title="Own"
           tag="$creator + $owner"
-          body="Every memory carries a creator (immutable, tamper-proof attribution) and an owner (mutable — you can transfer or burn it). No platform sits between you and your data."
+          body="Every memory has a creator (set once, immutable) and an owner (transferable or burnable). No platform in between."
         />
         <FeatureCard
           title="Query"
           tag={`app = ${PROJECT_ATTRIBUTE_VALUE}`}
-          body="Memories are indexed by topic, agent, importance, and time. Any Mnemos-compatible client can pull yours from Arkiv — including the AI agents you ask to use them."
+          body="Indexed by topic, agent, importance, and time. Any Mnemos-aware client can read them, including the agents you let in."
         />
         <FeatureCard
           title="Expire"
           tag="expiresIn"
-          body="Set a lifetime per memory. After it, Arkiv garbage-collects the entity automatically. A privacy property the platform layer can't break."
+          body="Set a lifetime per memory. Arkiv garbage-collects it when the time is up."
         />
       </section>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Hex } from "viem";
 import { useToast, useWallet } from "@/app/providers";
 import { createMemory } from "@/lib/entities";
@@ -32,17 +32,22 @@ export function MemoryComposer({
   );
   const [expiresInDays, setExpiresInDays] = useState(30);
   const [submitting, setSubmitting] = useState(false);
+  // Synchronous lock so a double-click before React re-renders can't fire
+  // two createEntity calls and drain the wallet.
+  const inFlight = useRef(false);
 
   if (!wallet) return null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!wallet) return;
+    if (inFlight.current) return;
     if (!content.trim()) {
       push({ kind: "error", message: "Memory content can't be empty." });
       return;
     }
 
+    inFlight.current = true;
     setSubmitting(true);
     try {
       const tags = tagsRaw
@@ -77,6 +82,7 @@ export function MemoryComposer({
         message: err instanceof Error ? err.message : "Failed to write memory.",
       });
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -104,7 +110,7 @@ export function MemoryComposer({
         value={content}
         onChange={(e) => setContent(e.target.value)}
         rows={4}
-        placeholder="What should the agent remember? e.g. 'User prefers TypeScript over Python for backend work.'"
+        placeholder="What should the agent remember?"
         className="w-full resize-y rounded-md border border-zinc-800 bg-black px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
       />
 

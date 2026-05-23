@@ -57,8 +57,8 @@ export default function ConversationsPage() {
           </h1>
           <p className="mt-1 text-sm text-zinc-500">
             Group memories under a conversation so a future agent can replay
-            the context. A conversation is a regular Arkiv entity — its key
-            becomes a foreign-key-style link from each memory.
+            the context. A conversation is a normal Arkiv entity; each memory
+            references it by entity key.
           </p>
 
           <div className="mt-6 space-y-3">

@@ -1,26 +1,25 @@
-# Mnemos — Agent memory you actually own
+# Mnemos
 
-> A wallet-owned memory layer for AI agents, built on [Arkiv](https://arkiv.network).
-> Submission for the **ETHNS × Arkiv Challenge** (AI theme).
+Wallet-owned memory for AI agents, on Arkiv. Submitted to the **ETHNS × Arkiv Challenge** (AI theme).
 
-Mnemos turns "agent memory" into something the user controls. Every memory is an Arkiv entity, signed by the user's wallet, queryable by any compatible client. Sign out of one app, sign into another, and your context follows you — because the data lives on the ledger, not in the platform.
+Every Mnemos memory is an Arkiv entity signed by the user's wallet. Any compatible client can read them. Sign into a different app and the context comes with you, because it lives on the ledger.
 
-- **Live demo:** _to be deployed on Vercel — link will be added before submission_
+- **Live demo:** _will be added before submission_
 - **Network:** Arkiv Braga testnet (chain id `60138453102`)
 - **Project attribute:** `app = mnemos:v1`
 - **Entity kinds:** `memory`, `conversation`
 
 ---
 
-## Why this is interesting
+## What the schema buys you
 
-| Property                | What it gives you                                                                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `$creator` (immutable)  | Tamper-proof attribution. You can prove which agent wrote which memory, forever.                                                        |
-| `$owner` (mutable)      | The user can transfer or burn a memory. No platform decides for them.                                                                   |
-| Shared attribute keys   | A `memory` references its parent `conversation` by storing its entity key — Arkiv's "JOIN-less" relationship pattern.                   |
-| Numeric attributes      | `importance` and `createdAt` support range queries (`gte`, `lte`) — so "high-importance memories from the last 24h" is a single query.  |
-| `expiresIn`             | Set a lifetime per memory; Arkiv garbage-collects it automatically. Privacy property the platform layer can't break.                    |
+| Property                | What it gives you                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `$creator` (immutable)  | Proves which agent wrote which memory.                                                                                              |
+| `$owner` (mutable)      | User can transfer or burn a memory.                                                                                                 |
+| Shared attribute keys   | A `memory` references its parent `conversation` by storing the conversation's entity key. Arkiv has no JOINs.                       |
+| Numeric attributes      | `importance` and `createdAt` support range queries (`gte`, `lte`). "High-importance memories from the last 24h" is one query.       |
+| `expiresIn`             | Lifetime per memory; Arkiv garbage-collects when the time is up.                                                                    |
 
 ## Architecture
 
@@ -49,7 +48,7 @@ Mnemos turns "agent memory" into something the user controls. Every memory is an
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-No backend. The user's wallet signs every write. Reads are anonymous via a public RPC client. The "server" is the Arkiv DB-Chain itself.
+No backend. The user's wallet signs every write; reads use a public RPC client. The server is the Arkiv DB-Chain.
 
 ### Entity schemas
 
@@ -86,7 +85,7 @@ contentType: "application/json"
 expiresIn: 90 days
 ```
 
-A Memory references its parent Conversation by **storing the conversation's entity key under the `conversation` attribute**. Arkiv has no foreign keys — relationships are shared-attribute lookups.
+A Memory stores its parent Conversation's entity key under the `conversation` attribute. Arkiv has no foreign keys; shared attribute equality is the only relationship mechanism.
 
 ---
 
@@ -94,8 +93,8 @@ A Memory references its parent Conversation by **storing the conversation's enti
 
 ### Requirements
 
-- [Bun](https://bun.sh) 1.3+ (or Node 22.10+) — the Arkiv SDK requires a modern runtime
-- A modern browser
+- [Bun](https://bun.sh) 1.3+ (or Node 22.10+). The Arkiv SDK needs a modern runtime.
+- A modern browser.
 
 ### Install + run
 
@@ -106,30 +105,35 @@ bun install
 bun run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). No `.env` is required — the Braga RPC and chain config are baked in.
+Open http://localhost:3000. No `.env` required; the Braga RPC and chain config are baked in.
 
 ### Get test GLM
 
-1. Click **Generate new wallet** on the home page (or import an existing private key).
-2. Click **Get test GLM ↗** in the wallet panel — opens the [Braga faucet](https://braga.hoodi.arkiv.network/faucet/).
-3. Paste your address. Wait a few seconds for the drip to land.
-4. Your in-app balance updates every 15 seconds — once GLM lands you can start writing memories.
+1. On the home page, click **Generate new wallet** (or import an existing private key).
+2. Click **Get test GLM ↗** in the wallet panel; this opens the [Braga faucet](https://braga.hoodi.arkiv.network/faucet/).
+3. Paste your address. Wait a few seconds for the drip.
+4. The in-app balance polls every 15s. Once GLM lands you can start writing memories.
 
 ### Seed sample data
 
-The repo includes a Bun script that writes ~10 sample memories so judges see populated UI immediately:
+A Bun script writes ~10 sample memories so the UI is not empty on first load:
 
 ```bash
-PRIVATE_KEY=0xYOUR_FUNDED_KEY bun run scripts/seed.ts
+# Put your funded private key in a local file (gitignored by default)
+echo 'PRIVATE_KEY=0xYOUR_KEY' > .env.local
+
+bun run --env-file=.env.local scripts/seed.ts
 ```
+
+This avoids leaving the key in shell history.
 
 ---
 
 ## How an agent integrates
 
-The whole point of Mnemos: it's a **schema**, not a service. An external agent (Claude, GPT, a local Llama, anything) integrates by reading and writing Arkiv entities that follow the Mnemos schema. The user controls the data because they control the signing key.
+Mnemos is a schema, not a service. Any agent integrates by reading and writing Arkiv entities that follow the schema. The user controls the data because they hold the key.
 
-See the **For agents** page in the app, or `scripts/agent-example.ts` in this repo, for full code examples. The TL;DR:
+See the **For agents** page in the app, or `scripts/agent-example.ts`. Quick version:
 
 ```ts
 import { createPublicClient, http } from "@arkiv-network/sdk";
@@ -181,8 +185,8 @@ src/
     ├── arkiv.ts                 SDK clients + PROJECT_ATTRIBUTE constants
     ├── wallet.ts                In-browser keypair (generate / import / export)
     ├── balance.ts               GLM balance via publicClient
-    ├── entities.ts              ★ All Arkiv reads + writes — the only file
-    │                              that imports createEntity / buildQuery
+    ├── entities.ts              All Arkiv reads + writes (the only file
+    │                              that imports createEntity / buildQuery)
     ├── types.ts                 Memory + Conversation domain types
     └── format.ts                truncateHex, relativeTime, formatGlm
 
@@ -195,13 +199,17 @@ The file you most want to read is **[src/lib/entities.ts](src/lib/entities.ts)**
 
 ---
 
-## Design decisions worth flagging
+## Notes on design
 
-1. **In-browser ephemeral keypairs.** A wallet is generated on first visit and kept in `localStorage`. Trade-off: localStorage is XSS-readable, but the alternative (MetaMask + add-custom-network friction) would lose 90% of judges before they see a memory get written. A production version would WebCrypto-encrypt the key with a user passphrase.
-2. **Numeric vs. string attributes.** `importance` and `createdAt` are stored as numbers so Arkiv indexes them for range queries. Everything else (`topic`, `agent`, `kind`, `app`) is a string because we only need equality. This is a one-way decision per entity — see [`src/lib/entities.ts`](src/lib/entities.ts) for the schema.
-3. **The PROJECT_ATTRIBUTE is just a string.** Arkiv has no separate databases — every entity lives in one shared, queryable store. The project attribute is the *only* mechanism that scopes our app's data. Every Mnemos query filters on `eq("app", "mnemos:v1")`. Without it, queries would return noise from every Arkiv app.
-4. **No backend.** Every Arkiv call happens in the browser. There's no API route to compromise, no database to leak. The price is that the user must hold their own key.
-5. **Auto-expiry as privacy.** Memory `expiresIn` defaults to 30 days, configurable 1–365 per memory. Conversations default to 90. After expiry, Arkiv garbage-collects the entity — a hard privacy property the platform layer cannot break.
+**Keys in localStorage.** Generated on first visit. localStorage is XSS-readable, which is acceptable for testnet GLM the user can rotate freely; asking judges to add a custom network in MetaMask would lose most of them before they see a memory get written. A real deployment would WebCrypto-encrypt the key under a passphrase.
+
+**Numeric vs. string attributes.** `importance` and `createdAt` are stored as numbers so Arkiv indexes them for range queries. Everything else (`topic`, `agent`, `kind`, `app`) is a string because we only need equality. Once you write an entity with a string attribute, it stays a string; see `src/lib/entities.ts`.
+
+**PROJECT_ATTRIBUTE is the only scoping mechanism.** Arkiv has one shared entity store; there are no separate databases. Every Mnemos query filters on `eq("app", "mnemos:v1")`. Without it, results would include every other app on the chain.
+
+**No backend.** Every Arkiv call runs in the browser. The user has to hold their own key; that is the trade-off for not having a database to leak.
+
+**Expiry per memory.** `expiresIn` defaults to 30 days (1–365 configurable). Conversations default to 90. Arkiv garbage-collects after that.
 
 ---
 

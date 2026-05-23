@@ -1,12 +1,6 @@
-/**
- * Mnemos domain types and their mapping onto Arkiv entities.
- *
- * Two entity kinds: Memory and Conversation. Both carry the project
- * attribute (`app = "mnemos:v1"`) so we can find them on the shared ledger.
- * A Memory references its parent Conversation by storing the conversation's
- * entityKey in a `conversation` attribute — that shared key is how Arkiv
- * relationships work.
- */
+// Domain types. Two entity kinds: Memory and Conversation, both tagged
+// with `app = "mnemos:v1"`. Memory.conversationKey holds the parent's
+// entityKey; that's how Arkiv does relationships (no JOINs).
 
 import type { Hex } from "viem";
 

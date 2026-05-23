@@ -1,15 +1,7 @@
-/**
- * Arkiv client configuration and project-scoped attribute helpers.
- *
- * Mnemos uses two clients:
- *   - publicClient: read-only, anonymous queries (browser-safe, no key needed)
- *   - walletClient: write operations signed with the user's in-browser private key
- *
- * Every entity Mnemos writes carries a PROJECT_ATTRIBUTE so queries scoped with
- * eq('app', PROJECT_ATTRIBUTE) only return our entities from the shared Arkiv
- * ledger. PROJECT_ATTRIBUTE is the only project-namespace mechanism Arkiv
- * provides — there are no separate databases.
- */
+// Arkiv clients and project-scoped attribute constants.
+// publicClient reads anonymously; walletClient signs with the user's
+// in-browser key. Every entity carries PROJECT_ATTRIBUTE so we can
+// filter our app's data out of the shared store.
 
 import {
   createPublicClient,

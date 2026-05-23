@@ -1,13 +1,8 @@
-/**
- * In-browser wallet management. The point of Mnemos is that the user
- * holds their own key — we never see it, no server stores it. This file is
- * the only place that ever touches `window.localStorage` for keys.
- *
- * SECURITY NOTE: localStorage is XSS-readable. For a hackathon demo where
- * the wallet only holds testnet GLM and the user can rotate keys freely,
- * this trade-off is acceptable. A production version would prompt for a
- * passphrase and encrypt the key with WebCrypto's AES-GCM before storing.
- */
+// In-browser wallet. Only file that touches localStorage for keys.
+//
+// Caveat: localStorage is XSS-readable. Fine for a testnet GLM wallet you
+// can rotate freely. A real deployment would WebCrypto-AES-GCM the key
+// under a user passphrase before storing.
 
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";

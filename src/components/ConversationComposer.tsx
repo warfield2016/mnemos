@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useToast, useWallet } from "@/app/providers";
 import { createConversation } from "@/lib/entities";
 import { KNOWN_AGENTS } from "@/lib/types";
@@ -15,16 +15,19 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
   const [summary, setSummary] = useState("");
   const [expiresInDays, setExpiresInDays] = useState(90);
   const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
 
   if (!wallet) return null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!wallet) return;
+    if (inFlight.current) return;
     if (!title.trim()) {
       push({ kind: "error", message: "Conversation title can't be empty." });
       return;
     }
+    inFlight.current = true;
     setSubmitting(true);
     try {
       const { txHash } = await createConversation(wallet.privateKey, {
@@ -50,6 +53,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
           err instanceof Error ? err.message : "Failed to create conversation.",
       });
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -110,7 +114,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
           rows={2}
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          placeholder="One-line description so future-you knows what this is."
+          placeholder="What is this conversation about?"
           className="rounded-md border border-zinc-800 bg-black px-2 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
         />
       </label>

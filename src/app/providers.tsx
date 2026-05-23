@@ -1,10 +1,6 @@
 "use client";
 
-/**
- * Global providers for wallet state, balance polling, and toast notifications.
- * Stays under one tree so any component can read the active wallet without
- * prop-drilling.
- */
+// Wallet + balance + toast contexts.
 
 import {
   createContext,

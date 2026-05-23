@@ -5,11 +5,17 @@ import type { Memory } from "@/lib/types";
 import { explorerEntityUrl, explorerAddressUrl } from "@/lib/arkiv";
 import { relativeTime, truncateHex } from "@/lib/format";
 
+const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+
 type Props = {
   memory: Memory;
   onDelete?: (key: Memory["entityKey"]) => Promise<void>;
   isOwner?: boolean;
 };
+
+function isRealAddress(addr: string): boolean {
+  return addr.length === 42 && addr.toLowerCase() !== ZERO_ADDR;
+}
 
 export function MemoryCard({ memory, onDelete, isOwner }: Props) {
   const [deleting, setDeleting] = useState(false);
@@ -71,34 +77,47 @@ export function MemoryCard({ memory, onDelete, isOwner }: Props) {
         </a>
         <span>
           $creator{" "}
-          <a
-            href={explorerAddressUrl(memory.creator)}
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-zinc-200"
-            title="Immutable — tamper-proof attribution"
-          >
-            {truncateHex(memory.creator)}
-          </a>
+          {isRealAddress(memory.creator) ? (
+            <a
+              href={explorerAddressUrl(memory.creator)}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-zinc-200"
+              title="Set once at creation; cannot change"
+            >
+              {truncateHex(memory.creator)}
+            </a>
+          ) : (
+            <span className="text-zinc-600">unknown</span>
+          )}
         </span>
         <span>
           $owner{" "}
-          <a
-            href={explorerAddressUrl(memory.owner)}
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-zinc-200"
-            title="Mutable — can be transferred or burned"
-          >
-            {truncateHex(memory.owner)}
-          </a>
+          {isRealAddress(memory.owner) ? (
+            <a
+              href={explorerAddressUrl(memory.owner)}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-zinc-200"
+              title="Current owner; can be transferred or burned"
+            >
+              {truncateHex(memory.owner)}
+            </a>
+          ) : (
+            <span className="text-zinc-600">unknown</span>
+          )}
         </span>
         {memory.source ? <span>via {memory.source}</span> : null}
 
         {isOwner && onDelete ? (
           <button
             onClick={async () => {
-              if (!confirm("Delete this memory? This action writes a delete transaction to Arkiv.")) return;
+              if (
+                !confirm(
+                  "Delete this memory? Writes a delete transaction to Arkiv.",
+                )
+              )
+                return;
               setDeleting(true);
               try {
                 await onDelete(memory.entityKey);
