@@ -5,12 +5,17 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "seed": "bun run scripts/seed.ts",
+    "agent-example": "bun run scripts/agent-example.ts"
   },
   "dependencies": {
+    "@arkiv-network/sdk": "^0.6.8",
     "next": "16.2.6",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "viem": "^2.50.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

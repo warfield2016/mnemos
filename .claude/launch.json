@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mnemos",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--bun", "next", "dev", "--port", "3000"],
+      "port": 3000
+    }
+  ]
+}
