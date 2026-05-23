@@ -4,7 +4,7 @@ Wallet-owned memory for AI agents, on Arkiv. Submitted to the **ETHNS × Arkiv C
 
 Every Mnemos memory is an Arkiv entity signed by the user's wallet. Any compatible client can read them. Sign into a different app and the context comes with you, because it lives on the ledger.
 
-- **Live demo:** _will be added before submission_
+- **Live demo:** https://mnemos-psi.vercel.app
 - **Network:** Arkiv Braga testnet (chain id `60138453102`)
 - **Project attribute:** `app = mnemos:v1`
 - **Entity kinds:** `memory`, `conversation`
