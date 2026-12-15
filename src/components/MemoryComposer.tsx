@@ -24,7 +24,7 @@ export function MemoryComposer({
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState("");
   const [topic, setTopic] = useState<string>(TOPIC_SUGGESTIONS[0]);
-  const [agent, setAgent] = useState<string>("claude");
+  const [agent, setAgent] = useState<string>("gpt");
   const [importance, setImportance] = useState(50);
   const [tagsRaw, setTagsRaw] = useState("");
   const [conversationKey, setConversationKey] = useState<string>(

@@ -58,7 +58,7 @@ No backend. The user's wallet signs every write; reads use a public RPC client. 
 attributes: [
   { key: "app",          value: "mnemos:v1"    },  // PROJECT_ATTRIBUTE
   { key: "kind",         value: "memory"       },
-  { key: "agent",        value: "claude"       },  // claude | gpt | gemini | ...
+  { key: "agent",        value: "gpt"          },  // gpt | gemini | grok | ...
   { key: "topic",        value: "preferences"  },  // free-form
   { key: "importance",   value: 80             },  // numeric — range-queryable
   { key: "createdAt",    value: 1716480000000  },  // numeric — range-queryable
@@ -75,7 +75,7 @@ expiresIn: 30 days  (configurable per memory)
 attributes: [
   { key: "app",          value: "mnemos:v1"    },
   { key: "kind",         value: "conversation" },
-  { key: "agent",        value: "claude"       },
+  { key: "agent",        value: "gpt"          },
   { key: "messageCount", value: 0              },  // numeric
   { key: "createdAt",    value: 1716480000000  },  // numeric
   { key: "lastUsedAt",   value: 1716480000000  },  // numeric

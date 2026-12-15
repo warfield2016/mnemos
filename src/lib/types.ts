@@ -53,7 +53,6 @@ export type ConversationDraft = {
 };
 
 export const KNOWN_AGENTS = [
-  "claude",
   "gpt",
   "gemini",
   "grok",

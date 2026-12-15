@@ -44,7 +44,7 @@ type SeedConv = { title: string; agent: string; summary: string };
 const conversations: SeedConv[] = [
   {
     title: "Mnemos planning",
-    agent: "claude",
+    agent: "gemini",
     summary: "Designing the agent-memory-on-Arkiv submission.",
   },
   {
@@ -98,7 +98,7 @@ type SeedMem = {
 const memories: SeedMem[] = [
   {
     conv: 0,
-    agent: "claude",
+    agent: "gemini",
     topic: "preferences",
     importance: 90,
     content:
@@ -107,7 +107,7 @@ const memories: SeedMem[] = [
   },
   {
     conv: 0,
-    agent: "claude",
+    agent: "gemini",
     topic: "context",
     importance: 70,
     content:
@@ -116,7 +116,7 @@ const memories: SeedMem[] = [
   },
   {
     conv: 0,
-    agent: "claude",
+    agent: "gemini",
     topic: "instructions",
     importance: 80,
     content:

@@ -52,12 +52,12 @@ const { entityKey, txHash } = await client.createEntity({
   payload: jsonToPayload({
     content: "User prefers TypeScript over Python for backend work.",
     tags: ["typescript", "backend"],
-    source: "claude-sonnet-4-6",
+    source: "gpt-5",
   }),
   attributes: [
     { key: "${PROJECT_ATTRIBUTE}", value: "${PROJECT_ATTRIBUTE_VALUE}" },
     { key: "kind", value: "memory" },
-    { key: "agent", value: "claude" },
+    { key: "agent", value: "gpt" },
     { key: "topic", value: "preferences" },
     { key: "importance", value: 80 },          // numeric → range-queryable
     { key: "createdAt", value: Date.now() },   // numeric → range-queryable
