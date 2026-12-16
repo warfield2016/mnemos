@@ -1,6 +1,8 @@
 # Mnemos
 
-Wallet-owned memory for AI agents, on Arkiv. Submitted to the **ETHNS × Arkiv Challenge** (AI theme).
+[![CI](https://github.com/warfield2016/mnemos/actions/workflows/ci.yml/badge.svg)](https://github.com/warfield2016/mnemos/actions/workflows/ci.yml)
+
+Wallet-owned memory for AI agents, on Arkiv.
 
 Every Mnemos memory is an Arkiv entity signed by the user's wallet. Any compatible client can read them. Sign into a different app and the context comes with you, because it lives on the ledger.
 
