@@ -30,14 +30,14 @@ export function MemoryCard({ memory, onDelete, isOwner }: Props) {
     <article className="group rounded-lg border border-zinc-800 bg-zinc-950/60 p-4 transition hover:border-zinc-700">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] uppercase tracking-wider text-zinc-300">
+          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
             {memory.topic}
           </span>
-          <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-xs text-zinc-400">
             {memory.agent}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ${importanceColor}`}
+            className={`rounded-full px-2 py-0.5 text-xs ${importanceColor}`}
             title={`Importance: ${memory.importance} / 100`}
           >
             ★ {memory.importance}

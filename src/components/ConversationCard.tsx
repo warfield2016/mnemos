@@ -34,7 +34,7 @@ export function ConversationCard({
               </p>
             ) : null}
           </div>
-          <span className="shrink-0 rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="shrink-0 rounded-full bg-zinc-900 px-2 py-0.5 text-xs text-zinc-400">
             {conversation.agent}
           </span>
         </div>

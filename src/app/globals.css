@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  color-scheme: light;
+  --background: #eff2f1;
+  --foreground: #10201f;
 }
 
 @theme inline {
@@ -11,6 +11,45 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-bodoni), "Bodoni 72", Didot, "Times New Roman", serif;
+
+  /* Light theme. The neutral scale runs the other way: 50 is the darkest ink, 950 is card white. */
+  --color-black: #eff2f1;
+  --color-zinc-50: #0b1817;
+  --color-zinc-100: #10201f;
+  --color-zinc-200: #1f3130;
+  --color-zinc-300: #304443;
+  --color-zinc-400: #445857;
+  --color-zinc-500: #566a69;
+  --color-zinc-600: #5f7271;
+  --color-zinc-700: #a3b2b0;
+  --color-zinc-800: #cad4d2;
+  --color-zinc-900: #e2e8e6;
+  --color-zinc-950: #fbfcfc;
+  --color-violet-200: #0b3d46;
+  --color-violet-300: #0d4650;
+  --color-violet-400: #10525d;
+  --color-violet-500: #1a6a78;
+  --color-violet-600: #0f4c57;
+  --color-violet-700: #0f4c57;
+  --color-violet-900: #a9cbd0;
+  --color-sky-200: #174a6b;
+  --color-rose-100: #6f1a13;
+  --color-rose-300: #a3291d;
+  --color-rose-700: #b8463a;
+  --color-rose-900: #dfa9a3;
+  --color-rose-950: #fae9e6;
+  --color-amber-200: #5c3a00;
+  --color-amber-300: #754a00;
+  --color-amber-700: #b98528;
+  --color-amber-900: #dfc18a;
+  --color-amber-950: #fbf0d9;
+  --color-emerald-100: #124a2f;
+  --color-emerald-950: #dff0e6;
+
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
 }
 
 html,
@@ -30,23 +69,15 @@ pre {
     Consolas, monospace;
 }
 
-/* Subtle grid pattern for hero backgrounds */
-.bg-mnemos-grid {
-  background-image:
-    linear-gradient(rgba(139, 92, 246, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(139, 92, 246, 0.06) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-.bg-radial-violet {
-  background-image: radial-gradient(
-    circle at top,
-    rgba(139, 92, 246, 0.15),
-    transparent 60%
-  );
+h1,
+h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-variation-settings: "opsz" 26;
+  text-wrap: balance;
 }
 
 ::selection {
-  background: rgba(139, 92, 246, 0.4);
+  background: #0f4c57;
   color: #fff;
 }

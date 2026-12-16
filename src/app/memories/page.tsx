@@ -313,7 +313,7 @@ function FilterField({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+      <span className="text-xs text-zinc-500">
         {label}
       </span>
       {children}

@@ -79,7 +79,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="sm:col-span-2 flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+          <span className="text-xs text-zinc-500">
             Title
           </span>
           <input
@@ -90,7 +90,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+          <span className="text-xs text-zinc-500">
             Agent
           </span>
           <select
@@ -107,7 +107,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
         </label>
       </div>
       <label className="mt-3 flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+        <span className="text-xs text-zinc-500">
           Summary (optional)
         </span>
         <textarea
@@ -120,7 +120,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
       </label>
 
       <label className="mt-3 flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+        <span className="text-xs text-zinc-500">
           Expires in {expiresInDays}d (auto garbage-collected by Arkiv)
         </span>
         <input

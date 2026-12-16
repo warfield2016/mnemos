@@ -7,7 +7,7 @@ import {
 } from "@/lib/arkiv";
 
 export const metadata = {
-  title: "Mnemos — How agents integrate",
+  title: "Mnemos: how agents integrate",
   description:
     "Integration guide: how an AI agent reads and writes memories on Arkiv via the Mnemos schema.",
 };
@@ -92,14 +92,12 @@ const prompt = \`User preferences from prior sessions:\n\${userContext.join("\n"
 export default function DocsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-violet-400">
-        integration guide
-      </p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-100">
         How agents integrate with Mnemos
       </h1>
       <p className="mt-4 text-base leading-relaxed text-zinc-400">
-        Mnemos is a <strong>schema</strong> over Arkiv, not a service. Any
+        Mnemos is a <strong>schema</strong>{" "}
+        over Arkiv, not a service. Any
         agent that follows the attribute convention can read and write a
         user&apos;s memory store. The user holds the key, so the user
         controls the data.
@@ -121,8 +119,10 @@ export default function DocsPage() {
   expiresIn: <seconds>,
 }`}</Code>
         <p>
-          A <code>memory</code> stores its parent conversation&apos;s entity
-          key under the <code>conversation</code> attribute. Arkiv has no
+          A <code>memory</code>{" "}
+          stores its parent conversation&apos;s entity
+          key under the <code>conversation</code>{" "}
+          attribute. Arkiv has no
           JOINs; shared attributes are the only relationship mechanism.
         </p>
       </Section>
@@ -130,7 +130,8 @@ export default function DocsPage() {
       <Section title="2. Reading memories" anchor="read">
         <p>
           Reads are anonymous. Filter on{" "}
-          <code>{PROJECT_ATTRIBUTE} = {PROJECT_ATTRIBUTE_VALUE}</code> and the
+          <code>{PROJECT_ATTRIBUTE} = {PROJECT_ATTRIBUTE_VALUE}</code>{" "}
+          and the
           user&apos;s address to scope a query to their data.
         </p>
         <Code>{READ_SAMPLE}</Code>
@@ -167,15 +168,18 @@ export default function DocsPage() {
             schema can read them.
           </li>
           <li>
-            <code className="font-mono">$creator</code> is immutable, so you
+            <code className="font-mono">$creator</code>{" "}
+            is immutable, so you
             can always prove which agent wrote a memory.
           </li>
           <li>
-            <code className="font-mono">$owner</code> is mutable. A memory can
+            <code className="font-mono">$owner</code>{" "}
+            is mutable. A memory can
             be transferred to another wallet or burned.
           </li>
           <li>
-            Use a short <code className="font-mono">expiresIn</code> for
+            Use a short <code className="font-mono">expiresIn</code>{" "}
+            for
             sensitive context, longer for stable preferences. Arkiv
             garbage-collects when the time is up.
           </li>
@@ -229,7 +233,7 @@ export default function DocsPage() {
       <div className="mt-12 flex flex-wrap items-center gap-3">
         <Link
           href="/memories"
-          className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white shadow-lg shadow-violet-900/30 transition hover:bg-violet-500"
+          className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-violet-500"
         >
           Try it →
         </Link>

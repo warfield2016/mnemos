@@ -42,17 +42,14 @@ export default function HomePage() {
   }, [wallet]);
 
   return (
-    <div className="bg-mnemos-grid">
-      <div className="bg-radial-violet">
-        <section className="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:px-6 sm:pt-24 sm:pb-16">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-violet-400">
-            arkiv · ai theme
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
-            Agent memory
-            <br className="hidden sm:block" /> the user owns.
+    <div>
+      <div>
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-20 lg:grid-cols-[7fr_5fr] lg:gap-20">
+          <div>
+          <h1 className="text-5xl font-normal leading-[1.04] tracking-tight text-zinc-50 sm:text-7xl">
+            Agent memory the user owns
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-zinc-400">
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-400">
             A wallet-owned memory store for AI agents. Memories live on Arkiv
             as queryable entities. Any compatible client can read them; only
             the owner can change them. Sign into a different app and the
@@ -61,7 +58,7 @@ export default function HomePage() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/memories"
-              className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-violet-900/30 transition hover:bg-violet-500"
+              className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-violet-500"
             >
               Open the memory store
             </Link>
@@ -80,6 +77,8 @@ export default function HomePage() {
               View on explorer ↗
             </a>
           </div>
+          </div>
+          <ExampleMemory />
         </section>
       </div>
 
@@ -87,7 +86,7 @@ export default function HomePage() {
         <WalletPanel />
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-4 px-4 pb-16 sm:grid-cols-3 sm:px-6">
+      <section className="mx-auto grid max-w-6xl gap-x-12 gap-y-8 px-4 pt-6 pb-24 sm:grid-cols-3 sm:px-6">
         <FeatureCard
           title="Own"
           tag="$creator + $owner"
@@ -150,6 +149,37 @@ export default function HomePage() {
   );
 }
 
+/** One record, with the same fields an agent writes. The text matches the sample in the integration guide. */
+function ExampleMemory() {
+  const fields = [
+    ["agent", "gpt"],
+    ["topic", "preferences"],
+    ["importance", "80 of 100"],
+    ["expires in", "30 days"],
+  ];
+  return (
+    <figure className="border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
+      <blockquote className="font-serif text-2xl leading-snug text-zinc-100">
+        User prefers TypeScript over Python for backend work.
+      </blockquote>
+      <dl className="mt-7 text-sm">
+        {fields.map(([name, value]) => (
+          <div
+            key={name}
+            className="flex justify-between border-t border-zinc-800 py-2.5"
+          >
+            <dt className="text-zinc-500">{name}</dt>
+            <dd className="text-zinc-200">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <figcaption className="border-t border-zinc-800 pt-4 text-sm text-zinc-500">
+        An example memory. The user&apos;s wallet owns the record.
+      </figcaption>
+    </figure>
+  );
+}
+
 function FeatureCard({
   title,
   tag,
@@ -160,14 +190,14 @@ function FeatureCard({
   body: string;
 }) {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-5">
-      <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-zinc-100">{title}</h3>
-        <code className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
+    <div className="border-t border-zinc-700 pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-serif text-2xl font-medium text-zinc-100">{title}</h3>
+        <code className="rounded bg-zinc-900 px-2 py-1 font-mono text-xs text-violet-300">
           {tag}
         </code>
       </div>
-      <p className="mt-3 text-sm leading-relaxed text-zinc-400">{body}</p>
+      <p className="mt-3 text-base leading-relaxed text-zinc-400">{body}</p>
     </div>
   );
 }

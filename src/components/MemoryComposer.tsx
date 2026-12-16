@@ -182,7 +182,7 @@ export function MemoryComposer({
             onChange={(e) => setConversationKey(e.target.value)}
             className="w-full rounded-md border border-zinc-800 bg-black px-2 py-1.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
           >
-            <option value="">— None —</option>
+            <option value="">None</option>
             {conversations.map((c) => (
               <option key={c.entityKey} value={c.entityKey}>
                 {c.title} ({c.agent})
@@ -221,7 +221,7 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+      <span className="text-xs text-zinc-500">
         {label}
       </span>
       {children}
