@@ -21,9 +21,9 @@ const bodoni = Bodoni_Moda({
 });
 
 export const metadata: Metadata = {
-  title: "Mnemos: agent memory on Arkiv",
+  title: "Mnemos: AI memory that belongs to you",
   description:
-    "Wallet-owned memory for AI agents. Memories are Arkiv entities the user signs; any compatible client can read them.",
+    "Keeps what AI assistants learn about you under your own wallet, so it follows you from app to app.",
 };
 
 export default function RootLayout({
@@ -42,11 +42,8 @@ export default function RootLayout({
           <main className="flex-1">{children}</main>
           <footer className="border-t border-zinc-900 px-6 py-6 text-center text-xs text-zinc-600">
             <p>
-              Mnemos ·{" "}
-              <code className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-                app = mnemos:v1
-              </code>{" "}
-              · Braga testnet · ETHNS × Arkiv challenge
+              Runs on Arkiv&apos;s Rabdi test network. Built for the ETHNS ×
+              Arkiv challenge.
             </p>
           </footer>
         </Providers>

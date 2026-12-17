@@ -47,26 +47,26 @@ export default function HomePage() {
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-20 lg:grid-cols-[7fr_5fr] lg:gap-20">
           <div>
           <h1 className="text-5xl font-normal leading-[1.04] tracking-tight text-zinc-50 sm:text-7xl">
-            Agent memory the user owns
+            AI memory that belongs to you
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-400">
-            A wallet-owned memory store for AI agents. Memories live on Arkiv
-            as queryable entities. Any compatible client can read them; only
-            the owner can change them. Sign into a different app and the
-            context comes with you.
+            AI assistants forget you when you switch apps. Mnemos keeps what
+            they learn about you on Arkiv, a public data network, under your
+            own wallet. Any app that supports it can read your memories. Only
+            you can change them.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/memories"
               className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-violet-500"
             >
-              Open the memory store
+              Open my memories
             </Link>
             <Link
               href="/docs"
               className="rounded-lg border border-zinc-800 px-5 py-2.5 text-sm text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-900"
             >
-              How agents integrate
+              Guide for developers
             </Link>
             <a
               href={EXPLORER_URL}
@@ -74,7 +74,7 @@ export default function HomePage() {
               rel="noreferrer"
               className="rounded-lg px-3 py-2.5 text-sm text-zinc-500 transition hover:text-zinc-300"
             >
-              View on explorer ↗
+              Arkiv explorer ↗
             </a>
           </div>
           </div>
@@ -90,17 +90,17 @@ export default function HomePage() {
         <FeatureCard
           title="Own"
           tag="$creator + $owner"
-          body="Every memory has a creator (set once, immutable) and an owner (transferable or burnable). No platform in between."
+          body="Each memory records who created it, and that never changes. The owner can delete it or pass it to another wallet."
         />
         <FeatureCard
-          title="Query"
+          title="Search"
           tag={`app = ${PROJECT_ATTRIBUTE_VALUE}`}
-          body="Indexed by topic, agent, importance, and time. Any Mnemos-aware client can read them, including the agents you let in."
+          body="Agents can search by topic, importance or date. Memories are public, so don’t store secrets in them."
         />
         <FeatureCard
           title="Expire"
-          tag="expiresIn"
-          body="Set a lifetime per memory. Arkiv garbage-collects it when the time is up."
+          tag="expires in"
+          body="Choose how many days each memory lasts. Arkiv deletes it after that."
         />
       </section>
 
@@ -121,14 +121,14 @@ export default function HomePage() {
             <p className="mt-4 text-sm text-zinc-500">Loading from Arkiv…</p>
           ) : memories.length === 0 ? (
             <div className="mt-4 rounded-lg border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">
-              No memories yet. Head to{" "}
+              No memories yet. Go to{" "}
               <Link
                 href="/memories"
                 className="text-violet-400 hover:underline"
               >
                 Memories
               </Link>{" "}
-              and write your first.
+              to write one.
             </div>
           ) : (
             <div className="mt-4 grid gap-3">
@@ -140,7 +140,7 @@ export default function HomePage() {
           {conversations.length > 0 ? (
             <p className="mt-4 text-xs text-zinc-500">
               You own {conversations.length} conversation
-              {conversations.length === 1 ? "" : "s"} on Braga.
+              {conversations.length === 1 ? "" : "s"} on Arkiv.
             </p>
           ) : null}
         </section>
@@ -174,7 +174,7 @@ function ExampleMemory() {
         ))}
       </dl>
       <figcaption className="border-t border-zinc-800 pt-4 text-sm text-zinc-500">
-        An example memory. The user&apos;s wallet owns the record.
+        An example. The record belongs to the user&apos;s wallet.
       </figcaption>
     </figure>
   );

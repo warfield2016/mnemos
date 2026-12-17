@@ -1,24 +1,19 @@
-// Mnemos CRUD. Only file that imports createEntity / buildQuery / deleteEntity.
-// Every entity gets PROJECT_ATTRIBUTE + a `kind`; queries filter on both.
-// importance, createdAt, messageCount are numbers so Arkiv range-indexes them.
-// Everything else is a string and stays a string once written.
+// All of Mnemos's reads and writes. The record layout is in schema.ts.
 
-import {
-  jsonToPayload,
-  type Attribute,
-  type CreateEntityParameters,
-  type Entity,
-} from "@arkiv-network/sdk";
-import { ExpirationTime } from "@arkiv-network/sdk/utils";
-import { eq, gte } from "@arkiv-network/sdk/query";
+import { ExpirationTime } from "@arkiv-network/sdk";
+import { and, desc, eq, gte } from "@arkiv-network/sdk/query";
+import { i32, key, u64 } from "@arkiv-network/sdk/schema";
 import type { Hex } from "viem";
 
+import { getPublicClient, getWalletClient } from "./arkiv";
 import {
-  PROJECT_ATTRIBUTE,
+  Conversations,
+  KIND_CONVERSATION,
+  KIND_MEMORY,
+  MAX_DAYS,
+  Memories,
   PROJECT_ATTRIBUTE_VALUE,
-  getPublicClient,
-  getWalletClient,
-} from "./arkiv";
+} from "./schema";
 import type {
   Conversation,
   ConversationDraft,
@@ -26,11 +21,19 @@ import type {
   MemoryDraft,
 } from "./types";
 
-const KIND_MEMORY = "memory";
-const KIND_CONVERSATION = "conversation";
+const lifetime = (days: number, fallback: number) =>
+  ExpirationTime.fromDays(Math.min(MAX_DAYS, Math.max(1, days || fallback)));
 
-const projectPredicate = () => eq(PROJECT_ATTRIBUTE, PROJECT_ATTRIBUTE_VALUE);
-const kindPredicate = (kind: string) => eq("kind", kind);
+/** The network only says "execution error" when a wallet is empty, so check first. */
+async function fundedWallet(privateKey: Hex) {
+  const wallet = getWalletClient(privateKey);
+  const { address } = wallet.account;
+  if ((await getPublicClient().getBalance({ address })) === BigInt(0))
+    throw new Error(
+      "This wallet has no test GLM yet. Get some free from the faucet, then try again.",
+    );
+  return wallet;
+}
 
 // ============================================================================
 // Memory
@@ -40,46 +43,30 @@ export async function createMemory(
   privateKey: Hex,
   draft: MemoryDraft,
 ): Promise<{ entityKey: Hex; txHash: string }> {
-  const client = getWalletClient(privateKey);
-  const now = Date.now();
-
-  const attributes: Attribute[] = [
-    { key: PROJECT_ATTRIBUTE, value: PROJECT_ATTRIBUTE_VALUE },
-    { key: "kind", value: KIND_MEMORY },
-    { key: "agent", value: draft.agent },
-    { key: "topic", value: draft.topic },
-    { key: "importance", value: clampImportance(draft.importance) },
-    { key: "createdAt", value: now },
-  ];
-
-  if (draft.conversationKey) {
-    attributes.push({ key: "conversation", value: draft.conversationKey });
-  }
-
-  const body = {
-    content: draft.content,
-    tags: draft.tags,
-    source: draft.source,
-  };
-
-  const params: CreateEntityParameters = {
-    payload: jsonToPayload(body),
-    attributes,
-    contentType: "application/json",
-    expiresIn: ExpirationTime.fromDays(draft.expiresInDays || 30),
-  };
-
-  const result = await client.createEntity(params);
-  return { entityKey: result.entityKey, txHash: result.txHash };
+  const wallet = await fundedWallet(privateKey);
+  return wallet.createEntity(
+    Memories,
+    {
+      agent: draft.agent,
+      topic: draft.topic,
+      importance: i32(clampImportance(draft.importance)),
+      createdAt: u64(BigInt(Date.now())),
+      content: draft.content,
+      tags: JSON.stringify(draft.tags),
+      ...(draft.conversationKey
+        ? { conversation: key(draft.conversationKey) }
+        : {}),
+      ...(draft.source ? { source: draft.source } : {}),
+    },
+    { expiration: lifetime(draft.expiresInDays, 30) },
+  );
 }
 
 export async function deleteEntity(
   privateKey: Hex,
   entityKey: Hex,
 ): Promise<{ txHash: string }> {
-  const client = getWalletClient(privateKey);
-  const result = await client.deleteEntity({ entityKey });
-  return { txHash: result.txHash };
+  return getWalletClient(privateKey).deleteEntity({ entityKey });
 }
 
 export async function listMemories(
@@ -93,30 +80,44 @@ export async function listMemories(
     limit?: number;
   } = {},
 ): Promise<Memory[]> {
-  const client = getPublicClient();
+  const filters = [
+    eq("app", PROJECT_ATTRIBUTE_VALUE),
+    eq("kind", KIND_MEMORY),
+    ...(opts.conversationKey
+      ? [eq("conversation", key(opts.conversationKey))]
+      : []),
+    ...(opts.topic ? [eq("topic", opts.topic)] : []),
+    ...(opts.agent ? [eq("agent", opts.agent)] : []),
+    ...(opts.sinceMs !== undefined
+      ? [gte("createdAt", u64(BigInt(opts.sinceMs)))]
+      : []),
+    ...(opts.minImportance !== undefined
+      ? [gte("importance", i32(clampImportance(opts.minImportance)))]
+      : []),
+  ];
 
-  const predicates = [projectPredicate(), kindPredicate(KIND_MEMORY)];
-  if (opts.conversationKey)
-    predicates.push(eq("conversation", opts.conversationKey));
-  if (opts.topic) predicates.push(eq("topic", opts.topic));
-  if (opts.agent) predicates.push(eq("agent", opts.agent));
-  if (opts.sinceMs !== undefined)
-    predicates.push(gte("createdAt", opts.sinceMs));
-  if (opts.minImportance !== undefined)
-    predicates.push(gte("importance", clampImportance(opts.minImportance)));
-
-  const result = await client
-    .buildQuery()
-    .where(predicates)
+  const page = await getPublicClient()
+    .select()
+    .from(Memories)
+    .where(and(...filters))
     .ownedBy(owner)
-    .withAttributes(true)
-    .withMetadata(true)
-    .withPayload(true)
-    .orderBy("createdAt", "number", "desc")
+    .orderBy(desc("createdAt"))
     .limit(opts.limit ?? 50)
     .fetch();
 
-  return result.entities.map(entityToMemory);
+  return page.entities.map((e) => ({
+    entityKey: e.$key,
+    owner: e.$owner,
+    creator: e.$creator,
+    conversationKey: e.conversation?.value ?? null,
+    agent: e.agent.value,
+    topic: e.topic.value,
+    importance: e.importance.value,
+    createdAt: Number(e.createdAt.value),
+    content: e.content.value,
+    tags: parseTags(e.tags.value),
+    source: e.source?.value,
+  }));
 }
 
 // ============================================================================
@@ -127,107 +128,60 @@ export async function createConversation(
   privateKey: Hex,
   draft: ConversationDraft,
 ): Promise<{ entityKey: Hex; txHash: string }> {
-  const client = getWalletClient(privateKey);
-  const now = Date.now();
-
-  const attributes: Attribute[] = [
-    { key: PROJECT_ATTRIBUTE, value: PROJECT_ATTRIBUTE_VALUE },
-    { key: "kind", value: KIND_CONVERSATION },
-    { key: "agent", value: draft.agent },
-    { key: "messageCount", value: 0 },
-    { key: "createdAt", value: now },
-    { key: "lastUsedAt", value: now },
-  ];
-
-  const body = {
-    title: draft.title,
-    agent: draft.agent,
-    summary: draft.summary,
-  };
-
-  const params: CreateEntityParameters = {
-    payload: jsonToPayload(body),
-    attributes,
-    contentType: "application/json",
-    expiresIn: ExpirationTime.fromDays(draft.expiresInDays || 90),
-  };
-
-  const result = await client.createEntity(params);
-  return { entityKey: result.entityKey, txHash: result.txHash };
+  const now = u64(BigInt(Date.now()));
+  const wallet = await fundedWallet(privateKey);
+  return wallet.createEntity(
+    Conversations,
+    {
+      agent: draft.agent,
+      messageCount: i32(0),
+      createdAt: now,
+      lastUsedAt: now,
+      title: draft.title,
+      ...(draft.summary ? { summary: draft.summary } : {}),
+    },
+    { expiration: lifetime(draft.expiresInDays, 90) },
+  );
 }
 
 export async function listConversations(
   owner: Hex,
   opts: { agent?: string; limit?: number } = {},
 ): Promise<Conversation[]> {
-  const client = getPublicClient();
-
-  const predicates = [projectPredicate(), kindPredicate(KIND_CONVERSATION)];
-  if (opts.agent) predicates.push(eq("agent", opts.agent));
-
-  const result = await client
-    .buildQuery()
-    .where(predicates)
+  const page = await getPublicClient()
+    .select()
+    .from(Conversations)
+    .where(
+      and(
+        eq("app", PROJECT_ATTRIBUTE_VALUE),
+        eq("kind", KIND_CONVERSATION),
+        ...(opts.agent ? [eq("agent", opts.agent)] : []),
+      ),
+    )
     .ownedBy(owner)
-    .withAttributes(true)
-    .withMetadata(true)
-    .withPayload(true)
-    .orderBy("lastUsedAt", "number", "desc")
+    .orderBy(desc("lastUsedAt"))
     .limit(opts.limit ?? 50)
     .fetch();
 
-  return result.entities.map(entityToConversation);
+  return page.entities.map((e) => ({
+    entityKey: e.$key,
+    owner: e.$owner,
+    creator: e.$creator,
+    title: e.title.value,
+    agent: e.agent.value,
+    summary: e.summary?.value,
+    messageCount: e.messageCount.value,
+    createdAt: Number(e.createdAt.value),
+    lastUsedAt: Number(e.lastUsedAt.value),
+  }));
 }
 
-// ============================================================================
-// Entity → domain mappers
-// ============================================================================
-
-function findAttr(entity: Entity, key: string): string | number | undefined {
-  return entity.attributes.find((a) => a.key === key)?.value;
-}
-
-function entityToMemory(entity: Entity): Memory {
-  const json = safeJson(entity);
-  const conv = findAttr(entity, "conversation");
-  return {
-    entityKey: entity.key,
-    owner: entity.owner ?? ("0x0" as Hex),
-    creator: entity.creator ?? ("0x0" as Hex),
-    expiresAtBlock: entity.expiresAtBlock,
-    conversationKey: (conv as Hex) ?? null,
-    agent: String(findAttr(entity, "agent") ?? "unknown"),
-    topic: String(findAttr(entity, "topic") ?? "general"),
-    importance: Number(findAttr(entity, "importance") ?? 50),
-    createdAt: Number(findAttr(entity, "createdAt") ?? 0),
-    content: json?.content ?? "",
-    tags: Array.isArray(json?.tags) ? json.tags : [],
-    source: json?.source,
-  };
-}
-
-function entityToConversation(entity: Entity): Conversation {
-  const json = safeJson(entity);
-  return {
-    entityKey: entity.key,
-    owner: entity.owner ?? ("0x0" as Hex),
-    creator: entity.creator ?? ("0x0" as Hex),
-    expiresAtBlock: entity.expiresAtBlock,
-    title: json?.title ?? "Untitled",
-    agent: String(findAttr(entity, "agent") ?? "unknown"),
-    summary: json?.summary,
-    messageCount: Number(findAttr(entity, "messageCount") ?? 0),
-    createdAt: Number(findAttr(entity, "createdAt") ?? 0),
-    lastUsedAt: Number(findAttr(entity, "lastUsedAt") ?? 0),
-  };
-}
-
-function safeJson(entity: Entity): any {
-  if (!entity.payload) return null;
+function parseTags(text: string): string[] {
   try {
-    return entity.toJson();
+    const tags = JSON.parse(text);
+    return Array.isArray(tags) ? tags.map(String) : [];
   } catch {
-    return null;
+    return [];
   }
 }
 

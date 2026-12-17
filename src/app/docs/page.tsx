@@ -1,187 +1,172 @@
 import Link from "next/link";
 import {
+  CHAIN,
   EXPLORER_URL,
   FAUCET_URL,
   PROJECT_ATTRIBUTE,
   PROJECT_ATTRIBUTE_VALUE,
 } from "@/lib/arkiv";
+import { MAX_DAYS } from "@/lib/schema";
 
 export const metadata = {
-  title: "Mnemos: how agents integrate",
+  title: "Mnemos: guide for developers",
   description:
-    "Integration guide: how an AI agent reads and writes memories on Arkiv via the Mnemos schema.",
+    "How an AI agent reads and writes Mnemos memories on Arkiv, with code.",
 };
 
-const READ_SAMPLE = `import { createPublicClient, http } from "@arkiv-network/sdk";
-import { braga } from "@arkiv-network/sdk/chains";
-import { eq, gte } from "@arkiv-network/sdk/query";
+const SCHEMA_SAMPLE = `import { defineSchema, i32, key, str, u64 } from "@arkiv-network/sdk/schema";
 
-const client = createPublicClient({ chain: braga, transport: http() });
+const Memories = defineSchema({
+  app: str().indexed().default("${PROJECT_ATTRIBUTE_VALUE}"),
+  kind: str().indexed().default("memory"),
+  agent: str().indexed(),
+  topic: str().indexed(),
+  importance: i32().indexed(),               // 0 to 100
+  createdAt: u64().indexed(),                // milliseconds
+  conversation: key().indexed().optional(),  // the conversation's key
+  content: str(),
+  tags: str(),                               // a JSON list
+  source: str().optional(),
+});`;
 
-const result = await client
-  .buildQuery()
-  .where([
+const READ_SAMPLE = `import { createPublicClient } from "@arkiv-network/sdk";
+import { rabdi } from "@arkiv-network/sdk/chains";
+import { and, desc, eq, gte } from "@arkiv-network/sdk/query";
+import { i32 } from "@arkiv-network/sdk/schema";
+import { http } from "viem";
+
+const client = createPublicClient({
+  chain: rabdi({ accessKey: "" }),
+  transport: http(),
+});
+
+const page = await client
+  .select()
+  .from(Memories)
+  .where(and(
     eq("${PROJECT_ATTRIBUTE}", "${PROJECT_ATTRIBUTE_VALUE}"),
     eq("kind", "memory"),
     eq("topic", "preferences"),
-    gte("importance", 50),
-  ])
+    gte("importance", i32(50)),
+  ))
   .ownedBy(userAddress)        // the user's wallet
-  .withAttributes(true)
-  .withPayload(true)
-  .orderBy("createdAt", "number", "desc")
+  .orderBy(desc("createdAt"))
   .limit(20)
   .fetch();
 
-for (const entity of result.entities) {
-  const memory = entity.toJson();
-  console.log(memory.content);
-}`;
+for (const memory of page.entities) console.log(memory.content.value);`;
 
-const WRITE_SAMPLE = `import { createWalletClient, http, jsonToPayload, ExpirationTime } from "@arkiv-network/sdk";
-import { braga } from "@arkiv-network/sdk/chains";
-import { privateKeyToAccount } from "@arkiv-network/sdk/accounts";
+const WRITE_SAMPLE = `import { createWalletClient, ExpirationTime } from "@arkiv-network/sdk";
+import { rabdi } from "@arkiv-network/sdk/chains";
+import { i32, u64 } from "@arkiv-network/sdk/schema";
+import { http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 
-const client = createWalletClient({
-  chain: braga,
+const wallet = createWalletClient({
+  chain: rabdi({ accessKey: "" }),
   transport: http(),
   account: privateKeyToAccount(userPrivateKey),
 });
 
-const { entityKey, txHash } = await client.createEntity({
-  payload: jsonToPayload({
+const { entityKey, txHash } = await wallet.createEntity(
+  Memories,
+  {
+    agent: "gpt",
+    topic: "preferences",
+    importance: i32(80),
+    createdAt: u64(BigInt(Date.now())),
     content: "User prefers TypeScript over Python for backend work.",
-    tags: ["typescript", "backend"],
-    source: "gpt-5",
-  }),
-  attributes: [
-    { key: "${PROJECT_ATTRIBUTE}", value: "${PROJECT_ATTRIBUTE_VALUE}" },
-    { key: "kind", value: "memory" },
-    { key: "agent", value: "gpt" },
-    { key: "topic", value: "preferences" },
-    { key: "importance", value: 80 },          // numeric → range-queryable
-    { key: "createdAt", value: Date.now() },   // numeric → range-queryable
-    { key: "conversation", value: conversationKey },
-  ],
-  contentType: "application/json",
-  expiresIn: ExpirationTime.fromDays(30),
-});`;
+    tags: JSON.stringify(["typescript", "backend"]),
+  },
+  { expiration: ExpirationTime.fromDays(30) },
+);`;
 
-const RECALL_SAMPLE = `// Pseudocode for an agent's "recall before generating" step
-async function recall(userAddress: \`0x\${string}\`, topic: string) {
-  const result = await mnemos
-    .buildQuery()
-    .where([
+const RECALL_SAMPLE = `async function recall(userAddress: \`0x\${string}\`, topic: string) {
+  const page = await client
+    .select({ content: true })
+    .from(Memories)
+    .where(and(
       eq("${PROJECT_ATTRIBUTE}", "${PROJECT_ATTRIBUTE_VALUE}"),
       eq("kind", "memory"),
       eq("topic", topic),
-    ])
+    ))
     .ownedBy(userAddress)
-    .withPayload(true)
-    .orderBy("importance", "number", "desc")
+    .orderBy(desc("importance"))
     .limit(10)
     .fetch();
 
-  return result.entities.map((e) => e.toJson().content);
+  return page.entities.map((m) => m.content.value);
 }
 
-// In the agent loop:
-const userContext = await recall(userAddress, "preferences");
-const prompt = \`User preferences from prior sessions:\n\${userContext.join("\n")}\`;`;
+const preferences = await recall(userAddress, "preferences");
+const prompt = \`What you know about the user:\\n\${preferences.join("\\n")}\`;`;
 
 export default function DocsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-100">
-        How agents integrate with Mnemos
+        Add Mnemos to your agent
       </h1>
       <p className="mt-4 text-base leading-relaxed text-zinc-400">
-        Mnemos is a <strong>schema</strong>{" "}
-        over Arkiv, not a service. Any
-        agent that follows the attribute convention can read and write a
-        user&apos;s memory store. The user holds the key, so the user
-        controls the data.
+        Mnemos is a shared record format on Arkiv. There is no Mnemos server
+        and no API key. If your agent uses this format, it can read a
+        user&apos;s memories, and write new ones when the user signs them.
       </p>
 
-      <Section title="1. The schema" anchor="schema">
+      <Section title="1. The format" anchor="schema">
         <p>
-          Every Mnemos entity carries the project attribute and a kind
-          discriminator:
+          A memory has these fields. The indexed ones can be searched. Keep the
+          names and types the same, or Mnemos won&apos;t find your records.
         </p>
-        <Code>{`{
-  attributes: [
-    { key: "${PROJECT_ATTRIBUTE}", value: "${PROJECT_ATTRIBUTE_VALUE}" },  // project namespace
-    { key: "kind", value: "memory" | "conversation" },
-    ...
-  ],
-  payload: <JSON>,
-  contentType: "application/json",
-  expiresIn: <seconds>,
-}`}</Code>
-        <p>
-          A <code>memory</code>{" "}
-          stores its parent conversation&apos;s entity
-          key under the <code>conversation</code>{" "}
-          attribute. Arkiv has no
-          JOINs; shared attributes are the only relationship mechanism.
-        </p>
+        <Code>{SCHEMA_SAMPLE}</Code>
       </Section>
 
-      <Section title="2. Reading memories" anchor="read">
+      <Section title="2. Read memories" anchor="read">
         <p>
-          Reads are anonymous. Filter on{" "}
-          <code>{PROJECT_ATTRIBUTE} = {PROJECT_ATTRIBUTE_VALUE}</code>{" "}
-          and the
-          user&apos;s address to scope a query to their data.
+          Reading needs no wallet. Filter by{" "}
+          <code>
+            {PROJECT_ATTRIBUTE} = {PROJECT_ATTRIBUTE_VALUE}
+          </code>{" "}
+          and by the user&apos;s address, or you will get other apps&apos;
+          records too.
         </p>
         <Code>{READ_SAMPLE}</Code>
       </Section>
 
-      <Section title="3. Writing a memory" anchor="write">
+      <Section title="3. Write a memory" anchor="write">
         <p>
-          Writes are signed by the user&apos;s wallet. The default UI
-          generates the key in the browser and holds it in{" "}
-          <code>localStorage</code>. An agent integration would hold a
-          delegated session key (not in v1).
+          The user&apos;s wallet signs every write. This demo keeps the key in
+          the browser&apos;s <code>localStorage</code>, which is fine for test
+          money and not for real funds.
         </p>
         <Code>{WRITE_SAMPLE}</Code>
-        <p>
-          Numeric attributes (<code>importance</code>, <code>createdAt</code>,{" "}
-          <code>messageCount</code>) get range queries; strings get equality
-          only. Pick the type up front.
-        </p>
       </Section>
 
-      <Section title="4. Recall before generating" anchor="recall">
+      <Section title="4. Use memories in a prompt" anchor="recall">
         <p>
-          Agent loop: recall before sampling, splice the results into the
-          prompt, write new memories after. Importance + topic + recency is
-          enough retrieval for v1; no embeddings.
+          Fetch the memories that fit the topic before the model answers, and
+          add them to the prompt. Save anything new afterwards.
         </p>
         <Code>{RECALL_SAMPLE}</Code>
       </Section>
 
-      <Section title="5. What you get" anchor="why">
+      <Section title="5. Good to know" anchor="why">
         <ul className="list-disc space-y-2 pl-5">
+          <li>Everything on Arkiv is public. Don&apos;t store secrets in a memory.</li>
           <li>
-            Memories are not in a vendor database. Anything that knows the
-            schema can read them.
+            <code className="font-mono">$creator</code> never changes, so you
+            can check which wallet wrote a memory.
           </li>
           <li>
-            <code className="font-mono">$creator</code>{" "}
-            is immutable, so you
-            can always prove which agent wrote a memory.
+            The owner can delete a memory or pass it to another wallet.
           </li>
           <li>
-            <code className="font-mono">$owner</code>{" "}
-            is mutable. A memory can
-            be transferred to another wallet or burned.
+            Arkiv deletes a memory when its time is up, after {MAX_DAYS} days
+            at most.
           </li>
           <li>
-            Use a short <code className="font-mono">expiresIn</code>{" "}
-            for
-            sensitive context, longer for stable preferences. Arkiv
-            garbage-collects when the time is up.
+            Search is by topic, importance and date. It does not search by
+            meaning.
           </li>
         </ul>
       </Section>
@@ -189,13 +174,13 @@ export default function DocsPage() {
       <Section title="Network details" anchor="network">
         <ul className="space-y-1 font-mono text-xs text-zinc-400">
           <li>
-            chain: <span className="text-zinc-200">Braga</span> (testnet, id{" "}
-            <span className="text-zinc-200">60138453102</span>)
+            chain: <span className="text-zinc-200">{CHAIN.name}</span> (test
+            network, id <span className="text-zinc-200">{CHAIN.id}</span>)
           </li>
           <li>
             rpc:{" "}
             <span className="text-zinc-200">
-              https://braga.hoodi.arkiv.network/rpc
+              {CHAIN.rpcUrls.default.http[0]}
             </span>
           </li>
           <li>
@@ -235,7 +220,7 @@ export default function DocsPage() {
           href="/memories"
           className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-violet-500"
         >
-          Try it →
+          Try it
         </Link>
         <a
           href={EXPLORER_URL}
@@ -243,7 +228,7 @@ export default function DocsPage() {
           rel="noreferrer"
           className="rounded-lg border border-zinc-800 px-4 py-2 text-sm text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-900"
         >
-          Explore on chain ↗
+          Arkiv explorer ↗
         </a>
       </div>
     </div>

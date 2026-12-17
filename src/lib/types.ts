@@ -10,7 +10,6 @@ export type Memory = {
   entityKey: Hex;
   owner: Hex;
   creator: Hex;
-  expiresAtBlock?: bigint;
   conversationKey: Hex | null;
   agent: string;
   topic: string;
@@ -25,7 +24,6 @@ export type Conversation = {
   entityKey: Hex;
   owner: Hex;
   creator: Hex;
-  expiresAtBlock?: bigint;
   title: string;
   agent: string;
   summary?: string;

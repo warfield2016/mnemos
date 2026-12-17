@@ -83,7 +83,7 @@ export function MemoryCard({ memory, onDelete, isOwner }: Props) {
               target="_blank"
               rel="noreferrer"
               className="hover:text-zinc-200"
-              title="Set once at creation; cannot change"
+              title="Set when it was created and never changes"
             >
               {truncateHex(memory.creator)}
             </a>
@@ -99,7 +99,7 @@ export function MemoryCard({ memory, onDelete, isOwner }: Props) {
               target="_blank"
               rel="noreferrer"
               className="hover:text-zinc-200"
-              title="Current owner; can be transferred or burned"
+              title="Current owner. Can delete it or pass it on"
             >
               {truncateHex(memory.owner)}
             </a>
@@ -114,7 +114,7 @@ export function MemoryCard({ memory, onDelete, isOwner }: Props) {
             onClick={async () => {
               if (
                 !confirm(
-                  "Delete this memory? Writes a delete transaction to Arkiv.",
+                  "Delete this memory from Arkiv? This can’t be undone.",
                 )
               )
                 return;

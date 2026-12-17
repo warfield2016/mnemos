@@ -83,7 +83,7 @@ function MemoriesInner() {
             conversationKey: filters.conversation ?? undefined,
             limit: 100,
           }),
-          listConversations(wallet.address, { limit: 200 }),
+          listConversations(wallet.address, { limit: 100 }),
         ]);
         if (signal.cancelled) return;
         setMemories(m);
@@ -152,7 +152,7 @@ function MemoriesInner() {
             Memories
           </h1>
           <p className="mt-2 text-sm text-zinc-400">
-            Sign in or generate a wallet to read and write memories.
+            Create or import a wallet to read and write memories.
           </p>
           <div className="mt-6">
             <WalletPanel />

@@ -6,6 +6,7 @@ import { useToast, useWallet } from "@/app/providers";
 import { createMemory } from "@/lib/entities";
 import { KNOWN_AGENTS, TOPIC_SUGGESTIONS, type Conversation } from "@/lib/types";
 import { explorerTxUrl } from "@/lib/arkiv";
+import { MAX_DAYS } from "@/lib/schema";
 
 type Props = {
   conversations: Conversation[];
@@ -95,7 +96,7 @@ export function MemoryComposer({
       >
         <span>+ Write a memory</span>
         <span className="font-mono text-[11px] text-zinc-600">
-          stored on arkiv as kind=memory
+          saved on Arkiv, visible to everyone
         </span>
       </button>
     );
@@ -158,7 +159,7 @@ export function MemoryComposer({
           <input
             type="range"
             min={1}
-            max={365}
+            max={MAX_DAYS}
             value={expiresInDays}
             onChange={(e) => setExpiresInDays(Number(e.target.value))}
             className="w-full accent-violet-500"

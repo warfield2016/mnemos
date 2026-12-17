@@ -5,49 +5,31 @@
 // Usage:
 //   USER_ADDRESS=0x... bun run scripts/agent-example.ts
 
-import { createPublicClient, http } from "@arkiv-network/sdk";
-import { braga } from "@arkiv-network/sdk/chains";
-import { eq, gte } from "@arkiv-network/sdk/query";
 import type { Hex } from "viem";
+import { listMemories } from "../src/lib/entities";
 
 const USER = process.env.USER_ADDRESS as Hex | undefined;
 
 if (!USER) {
-  console.error("❌ Set USER_ADDRESS=0x... in env.");
+  console.error("Set USER_ADDRESS=0x... first.");
   process.exit(1);
 }
 
-const client = createPublicClient({ chain: braga, transport: http() });
+const memories = await listMemories(USER, {
+  sinceMs: Date.now() - 7 * 24 * 60 * 60 * 1000, // the last 7 days
+  minImportance: 50,
+  limit: 10,
+});
+memories.sort((a, b) => b.importance - a.importance);
 
-const recentMs = Date.now() - 7 * 24 * 60 * 60 * 1000; // last 7 days
-
-const result = await client
-  .buildQuery()
-  .where([
-    eq("app", "mnemos:v1"),
-    eq("kind", "memory"),
-    gte("importance", 50),
-    gte("createdAt", recentMs),
-  ])
-  .ownedBy(USER)
-  .withAttributes(true)
-  .withMetadata(true)
-  .withPayload(true)
-  .orderBy("importance", "number", "desc")
-  .limit(10)
-  .fetch();
-
-console.log(`Found ${result.entities.length} relevant memories for ${USER}:\n`);
+console.log(`Found ${memories.length} relevant memories for ${USER}:\n`);
 
 const contextLines: string[] = [];
-for (const entity of result.entities) {
-  const memory = entity.toJson() as { content: string; tags: string[] };
-  const topic = entity.attributes.find((a) => a.key === "topic")?.value;
-  const importance = entity.attributes.find((a) => a.key === "importance")?.value;
+for (const m of memories) {
   console.log(
-    `  [${String(importance).padStart(3)}] ${String(topic).padEnd(14)} ${memory.content}`,
+    `  [${String(m.importance).padStart(3)}] ${m.topic.padEnd(14)} ${m.content}`,
   );
-  contextLines.push(`- (${topic}) ${memory.content}`);
+  contextLines.push(`- (${m.topic}) ${m.content}`);
 }
 
 const prompt = `You are an assistant. Apply the user's preferences and context below to every reply.

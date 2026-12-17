@@ -32,12 +32,12 @@ export function WalletPanel() {
     return (
       <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-6">
         <h2 className="text-lg font-semibold text-zinc-100">
-          Generate a wallet to begin
+          Create a wallet to start
         </h2>
         <p className="mt-2 max-w-xl text-sm text-zinc-400">
-          A keypair is generated in your browser. The private key stays here;
-          there is no server. You can export it any time and read your
-          memories from another client.
+          Your browser creates the wallet and keeps its private key. Mnemos has
+          no server, so the key is never sent anywhere. You can export it at
+          any time. Use a test wallet here, never one that holds money.
         </p>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
           <button
@@ -46,13 +46,13 @@ export function WalletPanel() {
               push({
                 kind: "success",
                 message:
-                  "Wallet generated. Top it up from the Braga faucet to start writing memories.",
+                  "Wallet created. Get some free test GLM to start writing memories.",
                 link: { label: "Open faucet", href: FAUCET_URL },
               });
             }}
             className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-violet-500"
           >
-            Generate new wallet
+            Create a wallet
           </button>
           <button
             onClick={() => setShowImport((v) => !v)}
@@ -125,7 +125,7 @@ export function WalletPanel() {
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold text-zinc-100">Your wallet</h2>
             <span className="rounded-full bg-violet-900/40 px-2 py-0.5 text-xs text-violet-300">
-              braga testnet
+              test network
             </span>
           </div>
           <a

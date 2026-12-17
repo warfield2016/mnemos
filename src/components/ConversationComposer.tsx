@@ -5,6 +5,7 @@ import { useToast, useWallet } from "@/app/providers";
 import { createConversation } from "@/lib/entities";
 import { KNOWN_AGENTS } from "@/lib/types";
 import { explorerTxUrl } from "@/lib/arkiv";
+import { MAX_DAYS } from "@/lib/schema";
 
 export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
   const { wallet } = useWallet();
@@ -66,7 +67,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
       >
         <span>+ New conversation</span>
         <span className="font-mono text-[11px] text-zinc-600">
-          stored on arkiv as kind=conversation
+          saved on Arkiv, visible to everyone
         </span>
       </button>
     );
@@ -126,7 +127,7 @@ export function ConversationComposer({ onCreated }: { onCreated: () => void }) {
         <input
           type="range"
           min={1}
-          max={365}
+          max={MAX_DAYS}
           value={expiresInDays}
           onChange={(e) => setExpiresInDays(Number(e.target.value))}
           className="accent-violet-500"

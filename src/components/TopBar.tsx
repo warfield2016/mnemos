@@ -10,12 +10,11 @@ const NAV = [
   { href: "/", label: "Home" },
   { href: "/memories", label: "Memories" },
   { href: "/conversations", label: "Conversations" },
-  { href: "/docs", label: "For agents" },
+  { href: "/docs", label: "Developers" },
 ];
 
 export function TopBar() {
   const { wallet, balance } = useWallet();
-  const pathname = usePathname();
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-800/60 bg-black/70 backdrop-blur">
@@ -27,27 +26,7 @@ export function TopBar() {
               Mnemos
             </span>
           </Link>
-          <nav className="hidden items-center gap-1 md:flex">
-            {NAV.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`rounded-md px-3 py-1.5 text-sm transition ${
-                    active
-                      ? "bg-zinc-800/60 text-zinc-100"
-                      : "text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <NavLinks className="hidden gap-1 md:flex" />
         </div>
 
         <div className="flex items-center gap-3">
@@ -73,7 +52,33 @@ export function TopBar() {
           )}
         </div>
       </div>
+      <NavLinks className="flex justify-between px-1 pb-2 md:hidden" />
     </header>
+  );
+}
+
+function NavLinks({ className }: { className: string }) {
+  const pathname = usePathname();
+  return (
+    <nav className={className}>
+      {NAV.map(({ href, label }) => {
+        const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`rounded-md px-3 py-1.5 text-sm transition ${
+              active
+                ? "bg-zinc-800/60 text-zinc-100"
+                : "text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200"
+            }`}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

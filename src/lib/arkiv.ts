@@ -1,55 +1,37 @@
-// Arkiv clients and project-scoped attribute constants.
-// publicClient reads anonymously; walletClient signs with the user's
-// in-browser key. Every entity carries PROJECT_ATTRIBUTE so we can
-// filter our app's data out of the shared store.
+// Arkiv clients and links. publicClient reads anonymously; walletClient signs
+// with the user's in-browser key.
 
-import {
-  createPublicClient,
-  createWalletClient,
-  http,
-  type Hex,
-} from "@arkiv-network/sdk";
-import { braga } from "@arkiv-network/sdk/chains";
-import { privateKeyToAccount } from "@arkiv-network/sdk/accounts";
+import { createPublicClient, createWalletClient } from "@arkiv-network/sdk";
+import { rabdi } from "@arkiv-network/sdk/chains";
+import { http, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 
-export const PROJECT_ATTRIBUTE = "app";
-export const PROJECT_ATTRIBUTE_VALUE = "mnemos:v1";
+export { PROJECT_ATTRIBUTE, PROJECT_ATTRIBUTE_VALUE } from "./schema";
 
-export const CHAIN = braga;
-export const FAUCET_URL = "https://braga.hoodi.arkiv.network/faucet/";
-export const EXPLORER_URL = "https://explorer.braga.hoodi.arkiv.network";
+// "" means the public endpoint, which needs no access key.
+export const CHAIN = rabdi({ accessKey: "" });
+export const FAUCET_URL = "https://hub.arkiv.network/faucet";
+export const EXPLORER_URL = CHAIN.blockExplorers.default.url;
 
-export function explorerEntityUrl(entityKey: Hex): string {
-  return `${EXPLORER_URL}/entity/${entityKey}`;
-}
+export const explorerEntityUrl = (entityKey: Hex) =>
+  `${EXPLORER_URL}/entity/${entityKey}`;
+export const explorerTxUrl = (txHash: string) =>
+  `${EXPLORER_URL}/tx/${txHash}`;
+export const explorerAddressUrl = (address: Hex) =>
+  `${EXPLORER_URL}/address/${address}`;
 
-export function explorerTxUrl(txHash: string): string {
-  return `${EXPLORER_URL}/tx/${txHash}`;
-}
-
-export function explorerAddressUrl(address: Hex): string {
-  return `${EXPLORER_URL}/address/${address}`;
-}
-
-let _publicClient: ReturnType<typeof createPublicClient> | null = null;
+const newPublicClient = () =>
+  createPublicClient({ chain: CHAIN, transport: http() });
+let _publicClient: ReturnType<typeof newPublicClient> | null = null;
 
 export function getPublicClient() {
-  if (_publicClient) return _publicClient;
-  _publicClient = createPublicClient({
-    chain: braga,
-    transport: http(),
-  });
-  return _publicClient;
+  return (_publicClient ??= newPublicClient());
 }
 
 export function getWalletClient(privateKey: Hex) {
-  const account = privateKeyToAccount(privateKey);
   return createWalletClient({
-    chain: braga,
+    chain: CHAIN,
     transport: http(),
-    account,
+    account: privateKeyToAccount(privateKey),
   });
 }
-
-export type WalletClient = ReturnType<typeof getWalletClient>;
-export type PublicClient = ReturnType<typeof getPublicClient>;

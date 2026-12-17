@@ -4,41 +4,21 @@
 //   echo 'PRIVATE_KEY=0x...' > .env.local
 //   bun run --env-file=.env.local scripts/seed.ts
 //
-// Writes ~10 memories across 3 conversations and 4 topics, all tagged with
-// the project attribute.
+// Writes 9 memories across 3 conversations, using the same code as the app.
 
-import {
-  createWalletClient,
-  http,
-  jsonToPayload,
-  type CreateEntityParameters,
-} from "@arkiv-network/sdk";
-import { braga } from "@arkiv-network/sdk/chains";
-import { privateKeyToAccount } from "@arkiv-network/sdk/accounts";
-import { ExpirationTime } from "@arkiv-network/sdk/utils";
 import type { Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { FAUCET_URL } from "../src/lib/arkiv";
+import { createConversation, createMemory } from "../src/lib/entities";
 
-const PROJECT_ATTRIBUTE = "app";
-const PROJECT_ATTRIBUTE_VALUE = "mnemos:v1";
 const PK = process.env.PRIVATE_KEY as Hex | undefined;
 
 if (!PK) {
-  console.error(
-    "❌ Set PRIVATE_KEY=0x... in env. Get test GLM from https://braga.hoodi.arkiv.network/faucet/",
-  );
+  console.error(`Set PRIVATE_KEY=0x... first. Get test GLM from ${FAUCET_URL}`);
   process.exit(1);
 }
 
-const account = privateKeyToAccount(PK);
-const client = createWalletClient({
-  chain: braga,
-  transport: http(),
-  account,
-});
-
-console.log("Seeding from", account.address);
-
-// ----- Conversations first ---------------------------------------------------
+console.log("Seeding from", privateKeyToAccount(PK).address);
 
 type SeedConv = { title: string; agent: string; summary: string };
 const conversations: SeedConv[] = [
@@ -61,30 +41,13 @@ const conversations: SeedConv[] = [
 
 const convKeys: Hex[] = [];
 for (const conv of conversations) {
-  const now = Date.now();
-  const params: CreateEntityParameters = {
-    payload: jsonToPayload({
-      title: conv.title,
-      agent: conv.agent,
-      summary: conv.summary,
-    }),
-    attributes: [
-      { key: PROJECT_ATTRIBUTE, value: PROJECT_ATTRIBUTE_VALUE },
-      { key: "kind", value: "conversation" },
-      { key: "agent", value: conv.agent },
-      { key: "messageCount", value: 0 },
-      { key: "createdAt", value: now },
-      { key: "lastUsedAt", value: now },
-    ],
-    contentType: "application/json",
-    expiresIn: ExpirationTime.fromDays(90),
-  };
-  const { entityKey, txHash } = await client.createEntity(params);
+  const { entityKey, txHash } = await createConversation(PK, {
+    ...conv,
+    expiresInDays: 90,
+  });
   console.log(`  conv  ${conv.title.padEnd(30)} → ${entityKey}  tx=${txHash}`);
   convKeys.push(entityKey);
 }
-
-// ----- Memories --------------------------------------------------------------
 
 type SeedMem = {
   conv: number;
@@ -120,7 +83,7 @@ const memories: SeedMem[] = [
     topic: "instructions",
     importance: 80,
     content:
-      "Always store importance and createdAt as numeric attributes — Arkiv needs them indexed for range queries.",
+      "Always store importance and createdAt as indexed numbers, so Arkiv can filter them by range.",
     tags: ["arkiv", "indexing"],
   },
   {
@@ -180,30 +143,17 @@ const memories: SeedMem[] = [
 ];
 
 let i = 0;
-for (const m of memories) {
+for (const { conv, ...memory } of memories) {
   i++;
-  const params: CreateEntityParameters = {
-    payload: jsonToPayload({
-      content: m.content,
-      tags: m.tags,
-      source: `seed-script:${i}`,
-    }),
-    attributes: [
-      { key: PROJECT_ATTRIBUTE, value: PROJECT_ATTRIBUTE_VALUE },
-      { key: "kind", value: "memory" },
-      { key: "agent", value: m.agent },
-      { key: "topic", value: m.topic },
-      { key: "importance", value: m.importance },
-      { key: "createdAt", value: Date.now() },
-      { key: "conversation", value: convKeys[m.conv] },
-    ],
-    contentType: "application/json",
-    expiresIn: ExpirationTime.fromDays(30),
-  };
-  const { entityKey, txHash } = await client.createEntity(params);
+  const { entityKey, txHash } = await createMemory(PK, {
+    ...memory,
+    conversationKey: convKeys[conv],
+    source: `seed-script:${i}`,
+    expiresInDays: 30,
+  });
   console.log(
-    `  mem   ${String(i).padStart(2)} [${m.topic.padEnd(12)}] → ${entityKey}  tx=${txHash}`,
+    `  mem   ${String(i).padStart(2)} [${memory.topic.padEnd(12)}] → ${entityKey}  tx=${txHash}`,
   );
 }
 
-console.log("\n✓ Seed complete. Reload Mnemos to see the entries.");
+console.log("\nDone. Reload Mnemos to see the entries.");
